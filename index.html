@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SmartBin - By Dreamers</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="style.css">
+  <script src="face-api.min.js" defer></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+</head>
+<body class="bg-gradient-to-br from-green-50 to-cyan-100 min-h-screen">
+  
+  <div id="splash-screen" class="fixed top-0 left-0 w-full h-full flex flex-col justify-center items-center bg-gradient-to-br from-gray-900 to-blue-900 z-[100]">
+    <div class="splash-content text-center">
+      <i class="fas fa-recycle text-white text-6xl md:text-7xl mb-4 splash-icon"></i>
+      <h1 class="text-5xl md:text-6xl font-bold text-white tracking-wider animate-fade-in-up">SmartBin</h1>
+      <p id="splash-status" class="text-lg text-cyan-300 mt-2 animate-fade-in-up-delay">By Dreamers</p>
+      <div class="splash-spinner mt-8"></div>
+    </div>
+  </div>
+
+  <div id="app-container" class="container mx-auto px-4 py-3 max-w-6xl">
+    <header class="text-center mb-2 flex justify-center gap-4">
+        <button id="leaderboard-btn" class="bg-white hover:bg-gray-200 text-gray-800 font-semibold py-2 px-4 border border-gray-300 rounded-lg shadow-sm flex items-center gap-2 transition">
+            <i class="fas fa-trophy text-amber-500"></i> Leaderboard
+        </button>
+        <button id="map-btn" class="bg-white hover:bg-gray-200 text-gray-800 font-semibold py-2 px-4 border border-gray-300 rounded-lg shadow-sm flex items-center gap-2 transition">
+            <i class="fas fa-map-marked-alt text-blue-500"></i> Puntos de Reciclaje
+        </button>
+    </header>
+    <main class="grid main-grid gap-4">
+      
+      <div class="flex flex-col gap-4">
+        <div class="bg-white rounded-xl shadow-lg p-3">
+          <div class="camera-container bg-gray-200 rounded-lg overflow-hidden flex items-center justify-center mb-2">
+            <video id="video" class="hidden" autoplay playsinline></video>
+            <canvas id="canvas" class="hidden"></canvas>
+            <div id="camera-placeholder" class="camera-placeholder text-center p-4">
+              <div class="loading-spinner mx-auto mb-2"></div>
+              <p class="text-gray-500 text-sm">Iniciando cámara...</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="login-btn" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-1.5 px-3 rounded-lg transition control-button flex items-center justify-center">
+              <i class="fas fa-sign-in-alt mr-2"></i> <span class="text-sm">Login</span>
+            </button>
+            <button id="capture" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-1.5 px-3 rounded-lg transition control-button flex items-center justify-center disabled:opacity-50" disabled>
+              <i class="fas fa-camera mr-2"></i> <span class="text-sm">Capturar</span>
+            </button>
+            <button id="retry" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white py-1.5 px-3 rounded-lg transition control-button flex items-center justify-center disabled:opacity-50" disabled>
+              <i class="fas fa-broom mr-2"></i> <span class="text-sm">Limpiar</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="results" class="bg-white rounded-xl shadow-lg p-3 hidden">
+          <div class="bg-gray-50 rounded-lg p-3 mb-2">
+            <div class="flex items-start">
+              <div id="result-image" class="w-12 h-12 bg-gray-200 rounded-lg mr-3 overflow-hidden flex-shrink-0"></div>
+              <div class="flex-1">
+                <h3 id="object-name" class="text-base font-bold text-gray-800 mb-1"></h3>
+                <p id="object-category" class="text-xs mb-1"></p>
+                <div id="result-bins" class="flex items-center">
+                  <span class="mr-2 text-xs">Depositar en:</span>
+                  <span id="bin-indicator" class="px-2 py-0.5 rounded-full text-white font-medium text-xs"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="bg-amber-50 rounded-lg p-1.5 text-center">
+             <p class="text-amber-800 text-xs">
+                Has ganado 
+                <span id="points-earned" class="text-lg font-bold text-amber-600 mx-1"></span> 
+                puntos
+             </p>
+          </div>
+        </div>
+      </div>
+      
+      <div class="bg-white rounded-xl shadow-lg p-4">
+        <h2 class="text-xl font-semibold text-gray-800 mb-2 flex justify-between items-center">
+          Tu Progreso
+          <span id="current-user" class="text-sm font-normal text-blue-600"></span>
+        </h2>
+        <div class="stats-row flex justify-between items-center mb-3">
+          <div class="stats-item"><p class="text-gray-600 text-xs">Puntos Totales</p><p id="total-points" class="text-xl font-bold text-green-600">0</p></div>
+          <div class="stats-item"><p class="text-gray-600 text-xs">Racha Actual</p><div class="flex items-center justify-center"><i id="streak-icon" class="fas fa-fire text-orange-500 text-lg streak-fire mr-1"></i><span id="current-streak" class="text-xl font-bold text-orange-500">0</span></div></div>
+        </div>
+        <div class="mb-3">
+          <div class="bg-gray-100 rounded-full h-2.5 mb-1"><div id="progress-bar" class="bg-green-500 h-2.5 rounded-full" style="width: 0%"></div></div>
+          <p id="progress-text" class="text-gray-600 text-xs text-right">0 / 50 puntos</p>
+        </div>
+        <div>
+          <h3 class="text-lg font-semibold text-gray-800 mb-2">Logros</h3>
+          <div class="space-y-2 md:grid md:grid-cols-2 md:gap-2 md:space-y-0">
+            <div id="achievement-1" class="achievement-card bg-gray-100 rounded-lg p-1.5 flex items-center achievement-locked"><div class="w-7 h-7 rounded-full bg-gray-300 flex items-center justify-center mr-2 flex-shrink-0"><i class="fas fa-seedling text-gray-600"></i></div><div class="achievement-content"><h4 class="font-medium text-xs">Principiante Ecológico</h4><p class="text-gray-500 text-xs">1-49 puntos</p></div></div>
+            <div id="achievement-2" class="achievement-card bg-gray-100 rounded-lg p-1.5 flex items-center achievement-locked"><div class="w-7 h-7 rounded-full bg-gray-300 flex items-center justify-center mr-2 flex-shrink-0"><i class="fas fa-recycle text-gray-600"></i></div><div class="achievement-content"><h4 class="font-medium text-xs">Reciclador Consciente</h4><p class="text-gray-500 text-xs">50-249 puntos</p></div></div>
+            <div id="achievement-3" class="achievement-card bg-gray-100 rounded-lg p-1.5 flex items-center achievement-locked"><div class="w-7 h-7 rounded-full bg-gray-300 flex items-center justify-center mr-2 flex-shrink-0"><i class="fas fa-leaf text-gray-600"></i></div><div class="achievement-content"><h4 class="font-medium text-xs">Guardián del Planeta</h4><p class="text-gray-500 text-xs">250-999 puntos</p></div></div>
+            <div id="achievement-4" class="achievement-card bg-gray-100 rounded-lg p-1.5 flex items-center achievement-locked"><div class="w-7 h-7 rounded-full bg-gray-300 flex items-center justify-center mr-2 flex-shrink-0"><i class="fas fa-globe-americas text-gray-600"></i></div><div class="achievement-content"><h4 class="font-medium text-xs">Héroe del Reciclaje</h4><p class="text-gray-500 text-xs">1000-4999 puntos</p></div></div>
+            <div id="achievement-5" class="achievement-card bg-gray-100 rounded-lg p-1.5 flex items-center achievement-locked"><div class="w-7 h-7 rounded-full bg-gray-300 flex items-center justify-center mr-2 flex-shrink-0"><i class="fas fa-crown text-gray-600"></i></div><div class="achievement-content"><h4 class="font-medium text-xs">Leyenda Ecológica</h4><p class="text-gray-500 text-xs">+5000 puntos</p></div></div>
+          </div>
+        </div>
+        <div class="mt-4">
+            <h3 class="text-lg font-semibold text-gray-800 mb-2">Impacto Total Acumulado</h3>
+            <div class="grid grid-cols-3 gap-2">
+                <div class="bg-blue-100 p-1.5 rounded-lg text-center"><i class="fas fa-tint text-blue-500 text-lg mb-1"></i><p class="text-gray-600 text-xs">Agua Ahorrada</p><p id="total-water-saved" class="font-bold text-blue-800 text-sm">0 L</p></div>
+                <div class="bg-slate-100 p-1.5 rounded-lg text-center"><i class="fas fa-cloud text-slate-500 text-lg mb-1"></i><p class="text-gray-600 text-xs">CO₂ Ahorrado</p><p id="total-co2-saved" class="font-bold text-slate-800 text-sm">0 kg</p></div>
+                <div class="bg-green-100 p-1.5 rounded-lg text-center"><i class="fas fa-tree text-green-600 text-lg mb-1"></i><p class="text-gray-600 text-xs">Árboles Salvados</p><p id="total-trees-saved" class="font-bold text-green-800 text-sm">0</p></div>
+            </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="registration-modal" class="fixed top-0 left-0 w-full h-full flex justify-center items-center bg-black bg-opacity-70 z-50 hidden">
+    <div class="bg-white rounded-xl shadow-lg p-6 w-full max-w-md m-4">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">Registrar Nuevo Usuario</h2>
+      <div class="flex justify-center mb-4"><canvas id="register-face-canvas" class="rounded-lg border-4 border-blue-500" width="150" height="150"></canvas></div>
+      <div class="mb-4"><label for="user-name-input" class="block text-sm font-medium text-gray-700">Nombre o Documento</label><input type="text" id="user-name-input" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm sm:text-sm bg-gray-100" readonly></div>
+      <div id="keyboard-container" class="grid grid-cols-10 gap-1 text-sm mb-4"></div>
+      <div class="flex gap-4"><button id="cancel-register-btn" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg">Cancelar</button><button id="register-btn" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg">Registrar</button></div>
+    </div>
+  </div>
+
+  <div id="leaderboard-modal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden flex justify-center items-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg">
+        <div class="p-4 border-b flex justify-between items-center"><h3 class="text-xl font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-trophy text-amber-500"></i> Top 10 Recicladores</h3><button id="close-leaderboard-btn" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button></div>
+        <div class="p-4"><ol id="leaderboard-list" class="list-decimal list-inside space-y-2"></ol></div>
+    </div>
+  </div>
+
+  <div id="map-modal" class="fixed inset-0 bg-black bg-opacity-60 z-50 hidden flex justify-center items-center p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl h-[80vh] flex flex-col">
+        <div class="p-4 border-b flex justify-between items-center"><h3 class="text-xl font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-map-marked-alt text-blue-500"></i> Puntos de Reciclaje Cercanos</h3><button id="close-map-btn" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button></div>
+        <div id="map-container" class="flex-1 bg-gray-200"></div>
+    </div>
+  </div>
+  
+  <script src="script.js" defer></script>
+</body>
+</html>
