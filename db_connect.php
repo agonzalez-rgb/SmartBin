@@ -5,7 +5,7 @@
 $db_host = 'localhost';      // Generalmente 'localhost'
 $db_name = 'smartbin_db';    // El nombre de tu base de datos
 $db_user = 'exploraplus';           // Tu usuario de la base de datos
-$db_pass = 'explora';               // Tu contraseña de la base de datos
+$db_pass = 'Dreamers.4988';               // Tu contraseña de la base de datos
 // -----------------------------------------
 
 $options = [
